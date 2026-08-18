@@ -1,11 +1,12 @@
-# Compiled Java classes / build output
-*.class
+# Build output
 out/
 bin/
+*.o
+*.out
 
 # IDE
-.idea/
 .vscode/
+.idea/
 *.iml
 .settings/
 .classpath
