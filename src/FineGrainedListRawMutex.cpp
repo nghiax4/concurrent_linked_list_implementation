@@ -1,7 +1,6 @@
 #include "concurrentlist/algorithms/FineGrainedListRawMutex.hpp"
 
 #include <climits>
-#include <stdexcept>
 
 FineGrainedListRawMutex::FineGrainedListRawMutex() {
     head = new Node(INT_MIN);
@@ -44,8 +43,35 @@ bool FineGrainedListRawMutex::add(int v) {
 }
 
 bool FineGrainedListRawMutex::remove(int v) {
-    (void)v;
-    throw std::logic_error("not implemented yet");
+    Node* pred = head;
+    pred->lock.lock();
+    Node* curr = pred->next;
+    curr->lock.lock();
+
+    try {
+        while (curr->value < v) {
+            pred->lock.unlock();
+            pred = curr;
+            curr = curr->next;
+            curr->lock.lock();
+        }
+
+        if (curr->value != v) {
+            pred->lock.unlock();
+            curr->lock.unlock();
+            return false;
+        }
+
+        pred->next = curr->next;
+
+        pred->lock.unlock();
+        curr->lock.unlock();
+        return true;
+    } catch (...) {
+        pred->lock.unlock();
+        curr->lock.unlock();
+        throw;
+    }
 }
 
 bool FineGrainedListRawMutex::contains(int v) {
