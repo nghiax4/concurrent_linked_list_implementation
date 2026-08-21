@@ -32,8 +32,33 @@ bool LockFreeList::add(int v) {
 }
 
 bool LockFreeList::remove(int v) {
-    (void)v;
-    throw std::logic_error("not implemented yet");
+    while (true) {
+        Node* pred = head;
+        Node* curr = getPtr(head->next.load());
+
+        while (curr->value < v) {
+            pred = curr;
+            curr = getPtr(curr->next.load());
+        }
+
+        if (curr->value != v || getMark(curr->next.load())) {
+            return false;
+        }
+
+        uintptr_t currNext = curr->next.load();
+        Node* succ = getPtr(currNext);
+
+        uintptr_t expected = pack(succ, false);
+        uintptr_t desired = pack(succ, true);
+
+        if (curr->next.compare_exchange_weak(expected, desired)) {
+            // Logical delete succeeded. Whether the unlink succeeds or not
+            // doesn't matter, remove()'s job is already done.
+            uintptr_t unlinkExpected = pack(curr, false);
+            pred->next.compare_exchange_weak(unlinkExpected, pack(succ, false));
+            return true;
+        }
+    }
 }
 
 bool LockFreeList::contains(int v) {
