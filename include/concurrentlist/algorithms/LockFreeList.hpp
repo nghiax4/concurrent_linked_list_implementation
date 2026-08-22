@@ -38,6 +38,13 @@ private:
     Node* head;
     Node* tail;
 
+    struct SearchResult {
+        Node* pred;
+        Node* curr;
+    };
+
+    SearchResult find(int v);
+
 public:
     LockFreeList();
 
