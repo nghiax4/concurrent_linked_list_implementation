@@ -40,9 +40,8 @@ This is a **temporary, explicit tradeoff**, not an oversight. Safe memory reclam
 ## Status
 
 - `FineGrainedListRawMutex` implements `add`, `remove`, and `contains`, verified under concurrent load by `test/smoke_test.cpp`, and benchmarked for throughput by `benchmark/benchmark.cpp`.
-- `LockFreeList` implements `add`, `remove`, and `contains` using CAS, verified under concurrent load by `test/smoke_test.cpp`. Not yet included in the benchmark.
+- `LockFreeList` implements `add`, `remove`, and `contains` using CAS, verified under concurrent load by `test/smoke_test.cpp`, and benchmarked for throughput by `benchmark/benchmark.cpp`.
 - A `UniqueLock`-based (RAII) sibling of `FineGrainedListRawMutex` is planned next, to compare directly against the raw-mutex version.
-- Extending `benchmark/benchmark.cpp` to also cover `LockFreeList`, for a direct lock-based vs. lock-free throughput comparison, is planned.
 - No license is set.
 
 ## Reference
