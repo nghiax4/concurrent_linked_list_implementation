@@ -9,10 +9,12 @@
 // with a small shared key range, deliberately left for later).
 
 #include "concurrentlist/algorithms/FineGrainedListRawMutex.hpp"
+#include "concurrentlist/algorithms/LockFreeList.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <functional>
 #include <random>
 #include <thread>
 #include <vector>
@@ -42,7 +44,7 @@ double runTimed(int numThreads, Work work) {
     for (int t = 0; t < numThreads; ++t) {
         threads.emplace_back(work, t);
     }
-    for (auto& th : threads) {
+    for (auto &th : threads) {
         th.join();
     }
 
@@ -53,9 +55,7 @@ double runTimed(int numThreads, Work work) {
     return totalOps / seconds;
 }
 
-double benchmarkAdd(int numThreads) {
-    FineGrainedListRawMutex list;
-
+double benchmarkAdd(IntSet &list, int numThreads) {
     return runTimed(numThreads, [&list](int t) {
         int base = t * kKeySpacePerThread;
         for (int i = 0; i < kOpsPerThread; ++i) {
@@ -64,9 +64,7 @@ double benchmarkAdd(int numThreads) {
     });
 }
 
-double benchmarkRemove(int numThreads) {
-    FineGrainedListRawMutex list;
-
+double benchmarkRemove(IntSet &list, int numThreads) {
     // Pre-populate (untimed) so remove() has real nodes to find and unlink,
     // not just an empty list it walks straight through to the tail sentinel.
     for (int t = 0; t < numThreads; ++t) {
@@ -100,9 +98,7 @@ double benchmarkRemove(int numThreads) {
     });
 }
 
-double benchmarkContains(int numThreads) {
-    FineGrainedListRawMutex list;
-
+double benchmarkContains(IntSet &list, int numThreads) {
     // Pre-populate (untimed) so contains() actually walks through real
     // nodes on its way to a hit, instead of measuring an empty-list no-op.
     for (int t = 0; t < numThreads; ++t) {
@@ -120,19 +116,34 @@ double benchmarkContains(int numThreads) {
     });
 }
 
-int main() {
-    std::printf("FineGrainedListRawMutex throughput (ops/sec), %d ops/thread, disjoint key ranges\n\n",
-                kOpsPerThread);
+void runSweep(const char *label, std::function<std::unique_ptr<IntSet>()> makeList) {
+    std::printf("%s throughput (ops/sec), %d ops/thread, disjoint key ranges\n\n", label, kOpsPerThread);
     std::printf("%-8s %15s %15s %15s\n", "threads", "add", "remove", "contains");
 
     for (int numThreads : kThreadCounts) {
-        double addRate = benchmarkAdd(numThreads);
-        double removeRate = benchmarkRemove(numThreads);
-        double containsRate = benchmarkContains(numThreads);
+        auto addList = makeList();
+        double addRate = benchmarkAdd(*addList, numThreads);
 
-        std::printf("%-8d %15.0f %15.0f %15.0f\n",
-                    numThreads, addRate, removeRate, containsRate);
+        auto removeList = makeList();
+        double removeRate = benchmarkRemove(*removeList, numThreads);
+
+        auto containsList = makeList();
+        double containsRate = benchmarkContains(*containsList, numThreads);
+
+        std::printf("%-8d %15.0f %15.0f %15.0f\n", numThreads, addRate, removeRate, containsRate);
     }
+}
+
+int main() {
+    runSweep("FineGrainedListRawMutex", []() -> std::unique_ptr<IntSet> {
+        return std::make_unique<FineGrainedListRawMutex>();
+    });
+
+    std::printf("\n");
+
+    runSweep("LockFreeList", []() -> std::unique_ptr<IntSet> {
+        return std::make_unique<LockFreeList>();
+    });
 
     return 0;
 }
