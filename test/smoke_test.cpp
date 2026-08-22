@@ -1,4 +1,5 @@
 #include "concurrentlist/algorithms/FineGrainedListRawMutex.hpp"
+#include "concurrentlist/algorithms/LockFreeList.hpp"
 
 #include <cassert>
 #include <cstdio>
@@ -9,9 +10,7 @@ constexpr int kNumThreads = 8;
 constexpr int kValuesPerThread = 1000;
 
 
-void testConcurrentAdd() {
-    FineGrainedListRawMutex list;
-
+void testConcurrentAdd(IntSet& list, const char* label) {
     std::vector<std::thread> threads;
     for (int t = 0; t < kNumThreads; ++t) {
         threads.emplace_back([&list, t]() {
@@ -37,12 +36,10 @@ void testConcurrentAdd() {
     assert(!list.contains(-1));
     assert(!list.contains(total));
 
-    std::printf("testConcurrentAdd passed (%d values across %d threads)\n", total, kNumThreads);
+    std::printf("testConcurrentAdd[%s] passed (%d values across %d threads)\n", label, total, kNumThreads);
 }
 
-void testConcurrentAddThenRemove() {
-    FineGrainedListRawMutex list;
-
+void testConcurrentAddThenRemove(IntSet& list, const char* label) {
     std::vector<std::thread> threads;
     for (int t = 0; t < kNumThreads; ++t) {
         threads.emplace_back([&list, t]() {
@@ -66,12 +63,22 @@ void testConcurrentAddThenRemove() {
         assert(!list.contains(v));
     }
 
-    std::printf("testConcurrentAddThenRemove passed (%d values across %d threads)\n", total, kNumThreads);
+    std::printf("testConcurrentAddThenRemove[%s] passed (%d values across %d threads)\n", label, total, kNumThreads);
 }
 
 int main() {
-    testConcurrentAdd();
-    testConcurrentAddThenRemove();
+    FineGrainedListRawMutex fgList1;
+    testConcurrentAdd(fgList1, "FineGrainedListRawMutex");
+
+    FineGrainedListRawMutex fgList2;
+    testConcurrentAddThenRemove(fgList2, "FineGrainedListRawMutex");
+
+    LockFreeList lfList1;
+    testConcurrentAdd(lfList1, "LockFreeList");
+
+    LockFreeList lfList2;
+    testConcurrentAddThenRemove(lfList2, "LockFreeList");
+
     std::printf("PASS\n");
     return 0;
 }
