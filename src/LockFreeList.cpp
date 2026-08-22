@@ -8,6 +8,11 @@ LockFreeList::LockFreeList() {
 }
 
 bool LockFreeList::add(int v) {
+    // Lock-free, not wait-free: a failed CAS here means some other thread's
+    // CAS just succeeded, so the list as a whole always makes progress. But
+    // this specific thread has no bound on how many times it can lose that
+    // race and be forced to retry - under an unlucky enough interleaving it
+    // could (in theory) retry forever.
     while (true) {
         Node* pred = head;
         Node* curr = getPtr(head->next.load());
