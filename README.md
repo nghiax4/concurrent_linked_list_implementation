@@ -46,4 +46,4 @@ This is a **temporary, explicit tradeoff**, not an oversight. Safe memory reclam
 
 ## Reference
 
-This project is inspired by the algorithms described in the accompanying paper included in this repo: `some big paper about concurrent linked list.pdf`.
+This project is inspired by the algorithms described in the accompanying paper included in this repo: `five-ways-to-build-a-concurrent-linked-list.pdf`.
