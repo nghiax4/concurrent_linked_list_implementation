@@ -1,4 +1,5 @@
 #include "concurrentlist/algorithms/LockFreeList.hpp"
+#include <climits>
 #include <stdexcept>
 
 LockFreeList::LockFreeList() {
